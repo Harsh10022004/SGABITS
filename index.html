@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Random Fun Page</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#7c3aed}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    html,body{height:100%;margin:0;background:linear-gradient(135deg,var(--bg),#071033);color:#e6eef8}
+    .wrap{max-width:980px;margin:36px auto;padding:24px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));box-shadow:0 6px 30px rgba(2,6,23,0.6)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    h1{font-size:20px;margin:0}
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    button{background:var(--accent);border:0;padding:8px 12px;border-radius:10px;color:white;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .card{margin-top:18px;padding:16px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,0.01),rgba(255,255,255,0.00));display:grid;grid-template-columns:1fr 320px;gap:14px}
+    .panel{padding:14px;border-radius:10px;background:rgba(255,255,255,0.02)}
+    .output{min-height:220px;display:flex;align-items:center;justify-content:center;border:2px dashed rgba(255,255,255,0.03);border-radius:10px;position:relative}
+    .meta{font-size:12px;color:rgba(230,238,248,0.7);margin-top:8px}
+    .list{display:flex;flex-direction:column;gap:6px}
+    input[type=range]{width:100%}
+    footer{margin-top:12px;font-size:13px;color:rgba(230,238,248,0.6);display:flex;justify-content:space-between}
+    @media (max-width:900px){.card{grid-template-columns:1fr}}    
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Random Fun Page</h1>
+      <div class="controls">
+        <button id="rndAll">Randomize All</button>
+        <button id="rndColor" class="ghost">Random Color</button>
+        <button id="rndText" class="ghost">Random Text</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <div>
+        <div class="panel">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong>Live Output</strong>
+            <small class="meta" id="meta">Ready</small>
+          </div>
+          <div class="output" id="output">
+            <canvas id="cvs" width="640" height="360" style="max-width:100%;height:auto;border-radius:8px;display:block"></canvas>
+          </div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button id="regen">Regenerate</button>
+            <button id="download" class="ghost">Download PNG</button>
+            <button id="speak" class="ghost">Speak Text</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <strong>Text</strong>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <input id="text" type="text" placeholder="Type something random" style="flex:1;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit">
+            <button id="apply">Apply</button>
+          </div>
+          <div class="meta">Try generated quotes, jokes or single words</div>
+        </div>
+      </div>
+
+      <aside>
+        <div class="panel">
+          <strong>Settings</strong>
+          <div class="list" style="margin-top:8px">
+            <label>Shape count: <span id="countLabel">8</span>
+              <input id="count" type="range" min="1" max="40" value="8"></label>
+            <label>Complexity: <span id="compLabel">6</span>
+              <input id="comp" type="range" min="1" max="12" value="6"></label>
+            <label>Opacity: <span id="opLabel">0.12</span>
+              <input id="op" type="range" min="0" max="1" step="0.01" value="0.12"></label>
+          </div>
+          <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px">
+            <button id="randomize">Randomize Shapes</button>
+            <button id="shufflePalette" class="ghost">Shuffle Palette</button>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-top:12px">
+          <strong>Presets</strong>
+          <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+            <button data-preset="sunset" class="ghost">Sunset</button>
+            <button data-preset="ocean" class="ghost">Ocean</button>
+            <button data-preset="neon">Neon</button>
+            <button data-preset="mono" class="ghost">Monochrome</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer>
+      <div>Made for randomness • No frameworks</div>
+      <div>Tip: press <kbd style="background:rgba(255,255,255,0.03);padding:4px;border-radius:4px">R</kbd> to regenerate</div>
+    </footer>
+  </div>
+
+  <script>
+    // Small random helper library
+    const rand = (a,b)=> typeof b==='undefined'? Math.random()*a : a + Math.random()*(b-a);
+    const pick = arr => arr[Math.floor(Math.random()*arr.length)];
+
+    const canvas = document.getElementById('cvs');
+    const ctx = canvas.getContext('2d');
+    const output = document.getElementById('output');
+    const meta = document.getElementById('meta');
+
+    const textInput = document.getElementById('text');
+    const count = document.getElementById('count');
+    const comp = document.getElementById('comp');
+    const op = document.getElementById('op');
+
+    const presets = {
+      sunset:['#ff6b6b','#f7b267','#ffd166','#845ec2','#2b2d42'],
+      ocean:['#0077b6','#00b4d8','#90e0ef','#ade8f4','#023e8a'],
+      neon:['#ff4d6d','#ffd166','#7efff5','#7c3aed','#00ff9f'],
+      mono:['#e6eef8','#c9d6e3','#9fb0c6','#607b96','#2b3a4a']
+    };
+
+    let palette = presets.neon.slice();
+
+    function resizeCanvas(){
+      const ratio = window.devicePixelRatio || 1;
+      const w = Math.min(960, Math.max(360, window.innerWidth-120));
+      const h = Math.round(w*0.56);
+      canvas.width = w*ratio; canvas.height = h*ratio;
+      canvas.style.width = w+'px'; canvas.style.height = h+'px';
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      render();
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    function clear(){
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.fillStyle = 'rgba(6,10,20,0.5)';
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+    }
+
+    function drawShapes(){
+      const n = +count.value;
+      const complexity = +comp.value;
+      const opacity = +op.value;
+      for(let i=0;i<n;i++){
+        const x = rand(0,canvas.width/ (window.devicePixelRatio||1));
+        const y = rand(0,canvas.height/ (window.devicePixelRatio||1));
+        const sz = rand(30, 260);
+        const c = pick(palette);
+        ctx.globalAlpha = opacity * rand(0.5,1.2);
+        ctx.fillStyle = c;
+        ctx.beginPath();
+        const sides = Math.max(3, Math.round(rand(3, complexity+3)));
+        for(let s=0;s<sides;s++){
+          const ang = (Math.PI*2/sides)*s + rand(-0.3,0.3);
+          const r = sz * (0.3 + Math.abs(Math.sin(s+rand(0,2)))*0.9);
+          const px = x + Math.cos(ang)*r;
+          const py = y + Math.sin(ang)*r;
+          if(s===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function drawText(t){
+      const w = canvas.width / (window.devicePixelRatio||1);
+      const h = canvas.height / (window.devicePixelRatio||1);
+      const fontSize = Math.min(64, Math.max(18, w/12));
+      ctx.font = `600 ${fontSize}px system-ui,Segoe UI`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      // layered shadow
+      for(let i=6;i>=0;i--){
+        ctx.fillStyle = `rgba(0,0,0,${0.06+i*0.02})`;
+        ctx.fillText(t, w/2 + i*2, h/2 + i*2);
+      }
+      ctx.fillStyle = pick(palette);
+      ctx.fillText(t, w/2, h/2);
+    }
+
+    function randomText(){
+      const samples = [
+        'serendipity','bright idea','keep building','hello, stranger','tiny revolution',
+        'coffee & code','curiosity wins','ship it','randomness','why not?','sigma','zen mode'
+      ];
+      return pick(samples);
+    }
+
+    function render(){
+      clear();
+      drawShapes();
+      const t = textInput.value || randomText();
+      drawText(t);
+      meta.textContent = `Shapes: ${count.value} • Pal: ${palette.length} • ${new Date().toLocaleTimeString()}`;
+    }
+
+    document.getElementById('regen').addEventListener('click', ()=>{ render(); });
+    document.getElementById('rndAll').addEventListener('click', ()=>{ palette = shuffle(palette); textInput.value = randomText(); render(); });
+    document.getElementById('randomize').addEventListener('click', ()=>{ render(); });
+    document.getElementById('rndColor').addEventListener('click', ()=>{ palette = generatePalette(); render(); });
+    document.getElementById('rndText').addEventListener('click', ()=>{ textInput.value = randomText(); render(); });
+    document.getElementById('apply').addEventListener('click', ()=>{ render(); });
+
+    function shuffle(a){
+      for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;
+    }
+
+    function generatePalette(){
+      const base = `hsl(${Math.floor(rand(0,360))} ${Math.floor(rand(60,90))}% ${Math.floor(rand(40,60))}%)`;
+      const arr = [base];
+      for(let i=0;i<4;i++) arr.push(`hsl(${Math.floor(rand(0,360))} ${Math.floor(rand(50,95))}% ${Math.floor(rand(30,70))}%)`);
+      return arr;
+    }
+
+    document.getElementById('download').addEventListener('click', ()=>{
+      const link = document.createElement('a');
+      link.href = canvas.toDataURL('image/png');
+      link.download = `random-art-${Date.now()}.png`;
+      link.click();
+    });
+
+    document.getElementById('shufflePalette').addEventListener('click', ()=>{ palette = shuffle(palette); render(); });
+
+    document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click', e=>{
+      const p = e.target.getAttribute('data-preset'); palette = presets[p].slice(); render();
+    }));
+
+    // speak
+    document.getElementById('speak').addEventListener('click', ()=>{
+      const msg = new SpeechSynthesisUtterance(textInput.value || randomText());
+      speechSynthesis.speak(msg);
+    });
+
+    // keyboard shortcut
+    window.addEventListener('keydown', e=>{ if(e.key.toLowerCase()==='r') render(); });
+
+    // range labels
+    function bindRange(id,label,formatter){
+      const el = document.getElementById(id);
+      const lbl = document.getElementById(label);
+      el.addEventListener('input', ()=>{ lbl.textContent = formatter? formatter(el.value) : el.value; render(); });
+      lbl.textContent = formatter? formatter(el.value) : el.value;
+    }
+    bindRange('count','countLabel');
+    bindRange('comp','compLabel');
+    bindRange('op', 'opLabel', v=>parseFloat(v).toFixed(2));
+
+    // initial
+    resizeCanvas();
+
+  </script>
+</body>
+</html>
